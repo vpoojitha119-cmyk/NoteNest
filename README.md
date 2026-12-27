@@ -132,3 +132,8 @@ python -m unittest tests/test_app.py -v
 - **SQL Injection Prevention:** Every MySQL query uses parameterized placeholders (`%s`).
 - **Strict PDF Upload Validation:** Checks `.pdf` extension, MIME type, non-empty size, max size limit, and binary `%PDF-` magic header. Stored with UUID filenames and path-traversal guards.
 - **Session Hardening:** `HttpOnly` and `SameSite=Lax` cookies; safe relative redirects; immediate session invalidation if an admin suspends an account.
+## 🌐 Live Demo
+
+**Try NoteNest here:** [https://notenest-sb6z.onrender.com](https://notenest-sb6z.onrender.com)
+
+Explore the Student Notes Sharing Platform live!

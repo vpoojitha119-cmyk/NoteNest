@@ -1,6 +1,8 @@
+
 """Authenticated student routes: Dashboard, Upload, Edit, Delete, Download, My Uploads, Favorites, Report."""
 
 import os
+
 from flask import (
     Blueprint,
     abort,
@@ -13,11 +15,19 @@ from flask import (
     send_file,
     url_for,
 )
+
 from notenest.auth_utils import login_required
 from notenest.db import execute, get_subjects_list, query_all, query_one
-from notenest.file_utils import delete_upload_file, resolve_upload_path, validate_and_save_pdf
+from notenest.file_utils import (
+    delete_upload_file,
+    resolve_upload_path,
+    validate_and_save_pdf,
+    get_cloudinary_pdf_url,
+    is_cloudinary_file,
+)
 
 notes_bp = Blueprint("notes", __name__)
+
 
 
 @notes_bp.route("/dashboard")
@@ -283,29 +293,47 @@ def delete_note(note_id: int):
     return redirect(url_for("notes.my_uploads"))
 
 
+
 @notes_bp.route("/notes/<int:note_id>/download")
 def download_note(note_id: int):
-    """Download a note's PDF file and record analytics."""
+    """Download a note PDF and record analytics."""
     note = query_one("SELECT * FROM notes WHERE id = %s", (note_id,))
     if not note:
         abort(404)
 
     user = g.get("user")
     if not note["is_approved"]:
-        if not user or (user["id"] != note["user_id"] and user["role"] != "admin"):
+        if not user or (
+            user["id"] != note["user_id"] and user["role"] != "admin"
+        ):
             abort(404)
 
-    file_path = resolve_upload_path(note["file_name"])
-    if not file_path or not os.path.isfile(file_path):
-        flash("Sorry, the PDF file for this note could not be found on the server.", "danger")
-        return redirect(url_for("main.note_detail", note_id=note_id))
+    stored_name = note["file_name"]
 
-    # Update download count and log event
-    execute("UPDATE notes SET download_count = download_count + 1 WHERE id = %s", (note_id,))
+    if is_cloudinary_file(stored_name):
+        pdf_url = get_cloudinary_pdf_url(stored_name, attachment=True)
+        if not pdf_url:
+            abort(404)
+    else:
+        file_path = resolve_upload_path(stored_name)
+        if not file_path or not os.path.isfile(file_path):
+            flash(
+                "Sorry, the PDF file for this note could not be found.",
+                "danger",
+            )
+            return redirect(url_for("main.note_detail", note_id=note_id))
+
+    execute(
+        "UPDATE notes SET download_count = download_count + 1 WHERE id = %s",
+        (note_id,),
+    )
     execute(
         "INSERT INTO download_logs (note_id, user_id) VALUES (%s, %s)",
         (note_id, user["id"] if user else None),
     )
+
+    if is_cloudinary_file(stored_name):
+        return redirect(pdf_url)
 
     return send_file(
         file_path,
@@ -317,17 +345,27 @@ def download_note(note_id: int):
 
 @notes_bp.route("/notes/<int:note_id>/preview")
 def preview_note(note_id: int):
-    """Serve a note PDF inline for the embedded browser previewer."""
+    """Preview a note PDF inline."""
     note = query_one("SELECT * FROM notes WHERE id = %s", (note_id,))
     if not note:
         abort(404)
 
     user = g.get("user")
     if not note["is_approved"]:
-        if not user or (user["id"] != note["user_id"] and user["role"] != "admin"):
+        if not user or (
+            user["id"] != note["user_id"] and user["role"] != "admin"
+        ):
             abort(404)
 
-    file_path = resolve_upload_path(note["file_name"])
+    stored_name = note["file_name"]
+
+    if is_cloudinary_file(stored_name):
+        pdf_url = get_cloudinary_pdf_url(stored_name)
+        if not pdf_url:
+            abort(404)
+        return redirect(pdf_url)
+
+    file_path = resolve_upload_path(stored_name)
     if not file_path or not os.path.isfile(file_path):
         abort(404)
 

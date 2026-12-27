@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Create Account – NoteNest{% endblock %}
+{% block content %}
+<section class="nn-auth-section py-5">
+    <div class="container">
+        <div class="row justify-content-center align-items-center g-0">
+            <div class="col-lg-11 col-xl-10">
+                <div class="nn-auth-card shadow-lg overflow-hidden row g-0">
+                    <!-- Side Panel -->
+                    <div class="col-md-5 nn-auth-visual d-none d-md-flex flex-column justify-content-between p-4 p-lg-5 text-white">
+                        <div>
+                            <div class="d-inline-flex align-items-center gap-2 bg-white bg-opacity-10 rounded-pill px-3 py-1 small mb-4">
+                                <i class="bi bi-mortarboard text-warning"></i> Join the Community
+                            </div>
+                            <h2 class="fw-bold mb-3">Share smarter. Study together.</h2>
+                            <p class="text-white-50 mb-4">
+                                Create your free student account to upload PDF notes, bookmark exam guides, and explore resources shared across all semesters.
+                            </p>
+                        </div>
+                        <ul class="list-unstyled small text-white-50 mb-0 d-grid gap-3">
+                            <li class="d-flex gap-2 align-items-start">
+                                <i class="bi bi-check-circle-fill text-info mt-1"></i>
+                                <span>Upload &amp; manage unlimited PDF lecture notes</span>
+                            </li>
+                            <li class="d-flex gap-2 align-items-start">
+                                <i class="bi bi-check-circle-fill text-info mt-1"></i>
+                                <span>Build your personal Favorites revision list</span>
+                            </li>
+                            <li class="d-flex gap-2 align-items-start">
+                                <i class="bi bi-check-circle-fill text-info mt-1"></i>
+                                <span>Track how many classmates download your notes</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Registration Form -->
+                    <div class="col-md-7 bg-white p-4 p-lg-5">
+                        <div class="mb-4">
+                            <h3 class="fw-bold mb-1">Student Registration</h3>
+                            <p class="text-secondary small mb-0">Fill in your details to get started in seconds.</p>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('auth.register') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label for="full_name" class="form-label fw-medium small">Full Name</label>
+                                    <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form_data.full_name }}" placeholder="e.g., Priya Sharma" required maxlength="120">
+                                </div>
+
+                                <div class="col-12">
+                                    <label for="email" class="form-label fw-medium small">Email Address</label>
+                                    <input type="email" class="form-control" id="email" name="email" value="{{ form_data.email }}" placeholder="priya@college.edu" required maxlength="160">
+                                </div>
+
+                                <div class="col-sm-7">
+                                    <label for="department" class="form-label fw-medium small">Department / Branch</label>
+                                    <input type="text" class="form-control" id="department" name="department" value="{{ form_data.department }}" list="departmentOptions" placeholder="Computer Science" required maxlength="100">
+                                    <datalist id="departmentOptions">
+                                        <option value="Computer Science">
+                                        <option value="Information Technology">
+                                        <option value="Electronics & Communication">
+                                        <option value="Electrical Engineering">
+                                        <option value="Mechanical Engineering">
+                                        <option value="Civil Engineering">
+                                        <option value="Data Science">
+                                        <option value="Mathematics">
+                                    </datalist>
+                                </div>
+
+                                <div class="col-sm-5">
+                                    <label for="semester" class="form-label fw-medium small">Current Semester</label>
+                                    <select class="form-select" id="semester" name="semester" required>
+                                        {% for sem in semesters_list %}
+                                        <option value="{{ sem }}" {% if form_data.semester == sem %}selected{% endif %}>Semester {{ sem }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <label for="password" class="form-label fw-medium small">Password</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control border-end-0" id="password" name="password" placeholder="Min 8 chars" required minlength="8">
+                                        <button class="btn btn-outline-secondary border-start-0 bg-white toggle-password" type="button" data-target="password">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                    <div class="form-text x-small">8+ characters with letters and numbers.</div>
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <label for="confirm_password" class="form-label fw-medium small">Confirm Password</label>
+                                    <div class="input-group">
+                                        <input type="password" class="form-control border-end-0" id="confirm_password" name="confirm_password" placeholder="Repeat password" required minlength="8">
+                                        <button class="btn btn-outline-secondary border-start-0 bg-white toggle-password" type="button" data-target="confirm_password">
+                                            <i class="bi bi-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold mt-4 mb-3">
+                                <i class="bi bi-person-plus-fill me-1"></i> Create Free Account
+                            </button>
+                        </form>
+
+                        <p class="text-center small text-secondary mb-0">
+                            Already have an account?
+                            <a href="{{ url_for('auth.login') }}" class="text-primary fw-semibold text-decoration-none">Log in here</a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

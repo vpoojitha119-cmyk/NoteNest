@@ -1,0 +1,105 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Upload Notes – NoteNest{% endblock %}
+
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Upload Study Notes</h1>
+        <p class="text-secondary mb-0">Share your PDF lecture notes, lab manuals, or exam preparation guides.</p>
+    </div>
+    <a href="{{ url_for('notes.my_uploads') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-folder2-open me-1"></i> My Uploads
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="nn-card p-4 p-lg-5">
+            <form method="POST" action="{{ url_for('notes.upload') }}" enctype="multipart/form-data" id="uploadNoteForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label for="title" class="form-label fw-semibold small">Note Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control form-control-lg fs-6" id="title" name="title" value="{{ form_data.title }}" placeholder="e.g., Complete DBMS Normalization & SQL Cheat Sheet" required minlength="3" maxlength="180">
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label for="subjectSelect" class="form-label fw-semibold small">Subject <span class="text-danger">*</span></label>
+                        <select class="form-select" id="subjectSelect" name="subject" required>
+                            {% for subj in subjects %}
+                            <option value="{{ subj }}" {% if form_data.subject == subj %}selected{% endif %}>{{ subj }}</option>
+                            {% endfor %}
+                            <option value="__custom__" {% if form_data.subject == '__custom__' %}selected{% endif %}>+ Add Custom Subject</option>
+                        </select>
+                        <div class="mt-2 {% if form_data.subject != '__custom__' %}d-none{% endif %}" id="customSubjectWrap">
+                            <input type="text" class="form-control" name="custom_subject" id="customSubjectInput" value="{{ form_data.custom_subject }}" placeholder="Enter subject name (e.g., Cloud Computing)" maxlength="100">
+                        </div>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label for="semester" class="form-label fw-semibold small">Semester <span class="text-danger">*</span></label>
+                        <select class="form-select" id="semester" name="semester" required>
+                            {% for sem in semesters_list %}
+                            <option value="{{ sem }}" {% if form_data.semester == sem %}selected{% endif %}>Semester {{ sem }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="description" class="form-label fw-semibold small">Description <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="description" name="description" rows="4" minlength="10" maxlength="2000" placeholder="Briefly describe topics covered, exam tips, unit numbers, or textbook references..." required>{{ form_data.description }}</textarea>
+                    <div class="form-text x-small">Clear descriptions help classmates discover your notes in search.</div>
+                </div>
+
+                <!-- Drag & Drop PDF Input -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small">PDF Document <span class="text-danger">*</span></label>
+                    <div class="nn-dropzone" id="pdfDropzone" data-max-mb="{{ max_upload_mb }}">
+                        <input type="file" id="pdf_file" name="pdf_file" accept=".pdf,application/pdf" class="nn-dropzone-input" required>
+                        <div class="nn-dropzone-content" id="dropzoneDefault">
+                            <div class="nn-dropzone-icon mb-3"><i class="bi bi-file-earmark-arrow-up-fill"></i></div>
+                            <h6 class="fw-bold mb-1">Drag &amp; drop your PDF here, or <span class="text-primary">browse</span></h6>
+                            <p class="small text-muted mb-0">PDF format only &bull; Maximum file size: {{ max_upload_mb }} MB</p>
+                        </div>
+                        <div class="nn-dropzone-selected d-none" id="dropzoneSelected">
+                            <i class="bi bi-file-earmark-pdf-fill text-danger fs-1"></i>
+                            <div class="fw-bold text-dark mt-2" id="selectedFileName">document.pdf</div>
+                            <div class="small text-muted" id="selectedFileSize">0 KB</div>
+                            <span class="badge bg-success-subtle text-success mt-2"><i class="bi bi-check-circle me-1"></i>Ready to upload</span>
+                        </div>
+                    </div>
+                    <div class="invalid-feedback d-block mt-2" id="pdfErrorFeedback"></div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg px-5 fs-6 fw-semibold" id="uploadSubmitBtn">
+                        <i class="bi bi-cloud-arrow-up me-2"></i>Publish Note
+                    </button>
+                    <a href="{{ url_for('notes.dashboard') }}" class="btn btn-light btn-lg fs-6 px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Guidelines Panel -->
+    <div class="col-lg-4">
+        <div class="nn-card p-4 mb-4">
+            <h6 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-lightbulb-fill text-warning"></i> Upload Guidelines
+            </h6>
+            <ul class="list-unstyled small text-secondary d-grid gap-3 mb-0">
+                <li class="d-flex gap-2"><i class="bi bi-check2-circle text-success fs-6"></i><span>Upload <strong>PDF files only</strong> (max {{ max_upload_mb }} MB).</span></li>
+                <li class="d-flex gap-2"><i class="bi bi-check2-circle text-success fs-6"></i><span>Use clear titles mentioning the topic, unit, or exam type.</span></li>
+                <li class="d-flex gap-2"><i class="bi bi-check2-circle text-success fs-6"></i><span>Make sure scanned pages are legible and properly rotated.</span></li>
+                <li class="d-flex gap-2"><i class="bi bi-check2-circle text-success fs-6"></i><span>Avoid uploading copyrighted textbooks or duplicate files.</span></li>
+            </ul>
+        </div>
+        <div class="nn-card p-4 bg-primary-subtle border-0">
+            <h6 class="fw-bold text-primary mb-2"><i class="bi bi-shield-check me-1"></i>File Verification</h6>
+            <p class="small text-secondary mb-0">NoteNest inspects every upload's file extension, MIME header, and binary PDF signature before publishing it to the library.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

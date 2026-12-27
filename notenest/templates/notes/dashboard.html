@@ -1,0 +1,199 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Student Dashboard – NoteNest{% endblock %}
+
+{% block page_content %}
+<!-- Welcome Header -->
+<div class="nn-welcome-banner p-4 mb-4 text-white">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <span class="badge bg-white bg-opacity-20 rounded-pill px-3 py-1 mb-2 small">
+                {{ current_user.department or 'Student' }} &bull; Semester {{ current_user.semester or 1 }}
+            </span>
+            <h1 class="h3 fw-bold mb-1">Welcome back, {{ current_user.full_name.split()[0] }}!</h1>
+            <p class="text-white-50 small mb-0">Here is your live academic sharing overview and trending study materials.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('notes.upload') }}" class="btn btn-light text-primary fw-semibold px-4">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Upload PDF
+            </a>
+            <a href="{{ url_for('main.browse') }}" class="btn btn-outline-light px-3">
+                Browse Library
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-primary-subtle text-primary"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+                <a href="{{ url_for('notes.my_uploads') }}" class="x-small text-primary text-decoration-none fw-medium">Manage &rarr;</a>
+            </div>
+            <div class="nn-stat-value">{{ stats.my_uploads or 0 }}</div>
+            <div class="text-secondary small">My Uploaded Notes</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-success-subtle text-success"><i class="bi bi-download"></i></div>
+                <span class="badge bg-success-subtle text-success rounded-pill x-small">Impact</span>
+            </div>
+            <div class="nn-stat-value">{{ stats.my_downloads_received or 0 }}</div>
+            <div class="text-secondary small">Downloads Received</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-danger-subtle text-danger"><i class="bi bi-heart-fill"></i></div>
+                <a href="{{ url_for('notes.favorites') }}" class="x-small text-danger text-decoration-none fw-medium">View &rarr;</a>
+            </div>
+            <div class="nn-stat-value">{{ stats.my_favorites or 0 }}</div>
+            <div class="text-secondary small">Saved Favorites</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-journal-richtext"></i></div>
+                <span class="x-small text-muted">{{ stats.downloads_made or 0 }} grabbed</span>
+            </div>
+            <div class="nn-stat-value">{{ stats.total_platform_notes or 0 }}</div>
+            <div class="text-secondary small">Total Library Notes</div>
+        </div>
+    </div>
+</div>
+
+<!-- Middle Row: My Uploads + Subject Chart -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="nn-card h-100">
+            <div class="d-flex justify-content-between align-items-center p-4 pb-3 border-bottom">
+                <h5 class="fw-bold mb-0">My Recent Uploads</h5>
+                <a href="{{ url_for('notes.my_uploads') }}" class="small text-primary text-decoration-none fw-medium">View all</a>
+            </div>
+            {% if my_recent_notes %}
+            <div class="table-responsive">
+                <table class="table nn-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Subject</th>
+                            <th class="text-center">Downloads</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for n in my_recent_notes %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('main.note_detail', note_id=n.id) }}" class="fw-semibold text-dark text-decoration-none">{{ n.title }}</a>
+                                <div class="x-small text-muted">Sem {{ n.semester }} &bull; {{ n.file_size | filesize }}</div>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary rounded-pill">{{ n.subject }}</span></td>
+                            <td class="text-center fw-semibold">{{ n.download_count }}</td>
+                            <td class="text-end">
+                                <a href="{{ url_for('notes.edit_note', note_id=n.id) }}" class="btn btn-sm btn-light" title="Edit"><i class="bi bi-pencil"></i></a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-5 text-center">
+                <i class="bi bi-cloud-upload fs-1 text-muted d-block mb-2"></i>
+                <p class="text-secondary small mb-3">You haven't uploaded any PDF notes yet.</p>
+                <a href="{{ url_for('notes.upload') }}" class="btn btn-sm btn-primary px-3">Upload Your First Note</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="nn-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Notes by Subject</h5>
+                <span class="badge bg-light text-muted border rounded-pill">Live</span>
+            </div>
+            {% if subject_breakdown %}
+            <div class="d-grid gap-3">
+                {% set max_cnt = subject_breakdown[0].note_count if subject_breakdown else 1 %}
+                {% for row in subject_breakdown %}
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <a href="{{ url_for('main.browse', subject=row.subject) }}" class="text-dark fw-medium text-decoration-none text-truncate me-2">{{ row.subject }}</a>
+                        <span class="text-muted fw-semibold text-nowrap">{{ row.note_count }}</span>
+                    </div>
+                    <div class="progress" style="height: 8px; border-radius: 99px; background: #EEF2FF;">
+                        <div class="progress-bar nn-progress-bar" role="progressbar" style="width: {{ ((row.note_count / max_cnt) * 100) | round }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">Subject distribution will appear once notes are uploaded.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row: Trending + Recent Downloads -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="nn-card">
+            <div class="d-flex justify-content-between align-items-center p-4 pb-3 border-bottom">
+                <h5 class="fw-bold mb-0"><i class="bi bi-fire text-danger me-2"></i>Trending Notes</h5>
+                <a href="{{ url_for('main.browse', sort='popular') }}" class="small text-primary text-decoration-none fw-medium">Explore</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for n in trending_notes %}
+                <div class="list-group-item px-4 py-3 d-flex align-items-center justify-content-between gap-3 border-light">
+                    <div class="overflow-hidden">
+                        <a href="{{ url_for('main.note_detail', note_id=n.id) }}" class="fw-semibold text-dark text-decoration-none d-block text-truncate">{{ n.title }}</a>
+                        <div class="x-small text-muted">
+                            {{ n.subject }} &bull; Sem {{ n.semester }} &bull; by {{ n.author_name }}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <span class="badge bg-success-subtle text-success rounded-pill"><i class="bi bi-download me-1"></i>{{ n.download_count }}</span>
+                        <a href="{{ url_for('notes.download_note', note_id=n.id) }}" class="btn btn-sm btn-outline-primary" title="Download">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">No notes available yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="nn-card h-100">
+            <div class="p-4 pb-3 border-bottom">
+                <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recently Downloaded</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for d in recent_downloads %}
+                <a href="{{ url_for('main.note_detail', note_id=d.id) }}" class="list-group-item list-group-item-action px-4 py-3 border-light">
+                    <div class="fw-semibold text-dark small text-truncate">{{ d.title }}</div>
+                    <div class="d-flex justify-content-between x-small text-muted mt-1">
+                        <span>{{ d.subject }} &bull; Sem {{ d.semester }}</span>
+                        <span>{{ d.downloaded_at | timeago }}</span>
+                    </div>
+                </a>
+                {% else %}
+                <div class="p-4 text-center">
+                    <p class="text-muted small mb-2">You haven't downloaded any PDFs yet.</p>
+                    <a href="{{ url_for('main.browse') }}" class="btn btn-sm btn-outline-primary">Find Study Notes</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

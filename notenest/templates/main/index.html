@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}NoteNest – Student Notes Sharing Platform{% endblock %}
+
+{% block content %}
+{% if db_error %}
+<div class="container pt-4">
+    <div class="alert alert-warning border-0 shadow-sm d-flex align-items-start gap-3">
+        <i class="bi bi-database-exclamation fs-4 mt-1"></i>
+        <div>
+            <strong>Database setup needed:</strong> Unable to connect to MySQL right now.
+            Configure your <code>.env</code> credentials and run <code>flask init-db</code> followed by <code>flask seed-db</code>.
+            <div class="small text-muted mt-1">{{ db_error }}</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Hero Section -->
+<section class="nn-hero">
+    <div class="container position-relative">
+        <div class="row align-items-center g-5 py-4 py-lg-5">
+            <div class="col-lg-7">
+                <div class="nn-hero-pill mb-3">
+                    <i class="bi bi-mortarboard-fill text-warning"></i>
+                    <span>Built for College Students &bull; 100% Free Study Hub</span>
+                </div>
+                <h1 class="nn-hero-title mb-3">
+                    Share notes, master every <span class="nn-gradient-text">semester.</span>
+                </h1>
+                <p class="nn-hero-subtitle mb-4">
+                    Discover verified PDF lecture notes, exam guides, and summaries shared by top students across subjects and semesters — all in one clean, searchable library.
+                </p>
+
+                <!-- Hero Quick Search -->
+                <form action="{{ url_for('main.browse') }}" method="GET" class="nn-hero-search mb-4">
+                    <i class="bi bi-search nn-hero-search-icon"></i>
+                    <input type="search" name="q" placeholder="Search DBMS, Algorithms, Operating Systems..." aria-label="Search notes">
+                    <button type="submit" class="btn btn-primary px-4">Search</button>
+                </form>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    {% if current_user %}
+                    <a href="{{ url_for('notes.upload') }}" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-cloud-arrow-up me-2"></i>Upload PDF Notes
+                    </a>
+                    <a href="{{ url_for('notes.dashboard') }}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-grid-1x2 me-2"></i>Open Dashboard
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-rocket-takeoff me-2"></i>Join NoteNest Free
+                    </a>
+                    <a href="{{ url_for('main.browse') }}" class="btn btn-outline-light btn-lg px-4">
+                        <i class="bi bi-compass me-2"></i>Explore Library
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Hero Visual Showcase -->
+            <div class="col-lg-5">
+                <div class="nn-hero-mock">
+                    <div class="nn-mock-card nn-mock-main shadow-lg">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1">PDF Verified</span>
+                            <span class="text-muted small"><i class="bi bi-download me-1"></i>{{ stats.downloads }} downloads</span>
+                        </div>
+                        <div class="nn-mock-doc d-flex align-items-center gap-3 mb-3">
+                            <div class="nn-pdf-icon"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                            <div>
+                                <div class="fw-bold text-dark">DBMS Normalization &amp; SQL</div>
+                                <div class="text-muted small">Semester 3 &bull; Computer Science</div>
+                            </div>
+                        </div>
+                        <div class="nn-mock-lines mb-3">
+                            <span></span><span></span><span class="w-75"></span>
+                        </div>
+                        <div class="row g-2 text-center pt-2 border-top">
+                            <div class="col-4">
+                                <div class="fw-bold text-dark h5 mb-0">{{ stats.notes }}</div>
+                                <div class="x-small text-muted">PDF Notes</div>
+                            </div>
+                            <div class="col-4 border-start border-end">
+                                <div class="fw-bold text-primary h5 mb-0">{{ stats.students }}</div>
+                                <div class="x-small text-muted">Students</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="fw-bold text-success h5 mb-0">{{ stats.subjects }}</div>
+                                <div class="x-small text-muted">Subjects</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="nn-mock-float shadow">
+                        <i class="bi bi-heart-fill text-danger me-2"></i>
+                        <span class="fw-semibold small">Saved to Favorites</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Live Stats Ribbon -->
+<section class="container nn-stats-ribbon-wrap">
+    <div class="nn-stats-ribbon shadow-sm">
+        <div class="row g-3 text-center">
+            <div class="col-6 col-md-3">
+                <div class="nn-stat-num text-primary">{{ stats.notes }}</div>
+                <div class="text-secondary small fw-medium">Shared Study Notes</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="nn-stat-num text-teal">{{ stats.students }}</div>
+                <div class="text-secondary small fw-medium">Active Students</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="nn-stat-num text-warning-emphasis">{{ stats.downloads }}</div>
+                <div class="text-secondary small fw-medium">Total Downloads</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="nn-stat-num text-dark">{{ stats.subjects }}</div>
+                <div class="text-secondary small fw-medium">Academic Subjects</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="container py-5 my-3">
+    <div class="text-center mx-auto mb-5" style="max-width: 640px;">
+        <span class="nn-section-eyebrow">Why NoteNest</span>
+        <h2 class="fw-bold mt-2 mb-2">Everything students need to collaborate effortlessly</h2>
+        <p class="text-secondary mb-0">Designed around real semester workflows — fast uploads, smart filtering, clean PDF previews, and community moderation.</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+            <div class="nn-feature-card h-100">
+                <div class="nn-icon-box bg-primary-subtle text-primary mb-3">
+                    <i class="bi bi-file-earmark-pdf-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Verified PDF Uploads</h5>
+                <p class="text-secondary small mb-0">Every upload is validated by extension, MIME type, and PDF file signature so students only download clean, genuine study materials.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="nn-feature-card h-100">
+                <div class="nn-icon-box bg-success-subtle text-success mb-3">
+                    <i class="bi bi-funnel-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Smart Search &amp; Filters</h5>
+                <p class="text-secondary small mb-0">Filter notes instantly by keyword, academic subject, semester (1–8), or popularity to locate exam prep notes in seconds.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="nn-feature-card h-100">
+                <div class="nn-icon-box bg-warning-subtle text-warning-emphasis mb-3">
+                    <i class="bi bi-heart-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Personal Favorites</h5>
+                <p class="text-secondary small mb-0">Bookmark important lecture notes and lab guides with one click to build your organized revision shelf before finals.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="nn-feature-card h-100">
+                <div class="nn-icon-box bg-info-subtle text-info-emphasis mb-3">
+                    <i class="bi bi-eye-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Inline PDF Preview</h5>
+                <p class="text-secondary small mb-0">Read and inspect documents right inside the browser before downloading, saving time and storage space.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="nn-feature-card h-100">
+                <div class="nn-icon-box bg-danger-subtle text-danger mb-3">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Live Student Analytics</h5>
+                <p class="text-secondary small mb-0">Track how many times your notes are downloaded, manage uploads effortlessly, and see trending subjects on your dashboard.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <div class="nn-feature-card h-100">
+                <div class="nn-icon-box bg-dark-subtle text-dark mb-3">
+                    <i class="bi bi-shield-check"></i>
+                </div>
+                <h5 class="fw-bold mb-2">Safe &amp; Moderated</h5>
+                <p class="text-secondary small mb-0">Secure session authentication, password hashing, and an admin moderation console keep the library accurate and trustworthy.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Popular Subjects -->
+{% if popular_subjects %}
+<section class="nn-soft-section py-5">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <span class="nn-section-eyebrow">Categories</span>
+                <h2 class="fw-bold mt-1 mb-0">Popular Subjects</h2>
+            </div>
+            <a href="{{ url_for('main.browse') }}" class="btn btn-outline-primary btn-sm px-3">View All Notes <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
+        <div class="row g-3">
+            {% for subj in popular_subjects %}
+            <div class="col-sm-6 col-lg-4">
+                <a href="{{ url_for('main.browse', subject=subj.subject) }}" class="nn-subject-pill-card text-decoration-none">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="nn-subject-icon"><i class="bi bi-book-half"></i></div>
+                        <div class="overflow-hidden">
+                            <div class="fw-bold text-dark text-truncate">{{ subj.subject }}</div>
+                            <div class="small text-muted">{{ subj.note_count }} notes &bull; {{ subj.total_downloads }} downloads</div>
+                        </div>
+                    </div>
+                    <i class="bi bi-chevron-right text-muted"></i>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Latest Uploaded Notes -->
+<section class="container py-5 my-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <span class="nn-section-eyebrow">Fresh Uploads</span>
+            <h2 class="fw-bold mt-1 mb-0">Latest Shared Notes</h2>
+        </div>
+        <a href="{{ url_for('main.browse', sort='newest') }}" class="btn btn-outline-secondary btn-sm px-3">Browse Library <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+
+    {% if recent_notes %}
+    <div class="row g-4">
+        {% for note in recent_notes %}
+        <div class="col-md-6 col-lg-4">
+            <article class="nn-note-card h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div class="d-flex flex-wrap gap-1">
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">{{ note.subject }}</span>
+                        <span class="badge bg-light text-dark border rounded-pill px-2 py-1">Sem {{ note.semester }}</span>
+                    </div>
+                    {% if current_user %}
+                    <button type="button"
+                            class="btn-fav js-fav-btn {% if note.is_favorited %}is-favorited{% endif %}"
+                            data-note-id="{{ note.id }}"
+                            data-url="{{ url_for('notes.toggle_favorite', note_id=note.id) }}"
+                            title="{% if note.is_favorited %}Remove from Favorites{% else %}Save to Favorites{% endif %}">
+                        <i class="bi {% if note.is_favorited %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                    </button>
+                    {% else %}
+                    <a href="{{ url_for('auth.login', next=url_for('main.note_detail', note_id=note.id)) }}" class="btn-fav" title="Log in to favorite">
+                        <i class="bi bi-heart"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <h5 class="fw-bold mb-2 nn-line-clamp-2">
+                    <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="text-dark text-decoration-none stretched-link-title">{{ note.title }}</a>
+                </h5>
+                <p class="text-secondary small flex-grow-1 nn-line-clamp-3 mb-3">{{ note.description }}</p>
+
+                <div class="d-flex justify-content-between align-items-center text-muted x-small pb-3 mb-3 border-bottom">
+                    <span><i class="bi bi-person-circle me-1"></i>{{ note.author_name }}</span>
+                    <span><i class="bi bi-hdd me-1"></i>{{ note.file_size | filesize }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="small text-secondary d-flex gap-3">
+                        <span title="Downloads"><i class="bi bi-download me-1 text-success"></i>{{ note.download_count }}</span>
+                        <span title="Favorites"><i class="bi bi-heart-fill me-1 text-danger"></i><span class="js-fav-count-{{ note.id }}">{{ note.favorite_count }}</span></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="btn btn-sm btn-outline-secondary">Preview</a>
+                        <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i></a>
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="nn-empty-state text-center py-5">
+        <i class="bi bi-journal-text fs-1 text-muted mb-2 d-block"></i>
+        <h5 class="fw-bold">No notes uploaded yet</h5>
+        <p class="text-secondary small mb-3">Be the first student to contribute study notes to the community!</p>
+        <a href="{{ url_for('notes.upload') }}" class="btn btn-primary">Upload First PDF</a>
+    </div>
+    {% endif %}
+</section>
+
+<!-- CTA Section -->
+<section class="container pb-5 mb-3">
+    <div class="nn-cta-banner text-center text-white p-5">
+        <h2 class="fw-bold mb-2">Have great lecture notes sitting on your laptop?</h2>
+        <p class="text-white-50 mx-auto mb-4" style="max-width: 560px;">
+            Upload your PDFs in under a minute and help fellow students prepare smarter for midterms and finals.
+        </p>
+        {% if current_user %}
+        <a href="{{ url_for('notes.upload') }}" class="btn btn-light btn-lg px-5 fw-semibold text-primary">
+            <i class="bi bi-cloud-arrow-up me-2"></i>Upload a PDF Now
+        </a>
+        {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg px-5 fw-semibold text-primary">
+            Create Your Free Account
+        </a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

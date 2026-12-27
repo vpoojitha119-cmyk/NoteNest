@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}{{ note.title }} – NoteNest{% endblock %}
+
+{% block content %}
+<section class="container py-4 py-lg-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('main.browse') }}" class="text-decoration-none">Browse Notes</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('main.browse', subject=note.subject) }}" class="text-decoration-none">{{ note.subject }}</a></li>
+            <li class="breadcrumb-item active text-truncate" style="max-width: 240px;">{{ note.title }}</li>
+        </ol>
+    </nav>
+
+    {% if not note.is_approved %}
+    <div class="alert alert-warning border-0 shadow-sm d-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-eye-slash-fill fs-5"></i>
+        <span>This note is currently <strong>hidden from public listings</strong> pending moderation review.</span>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        <!-- Main Column: Info + Inline PDF Preview -->
+        <div class="col-lg-8">
+            <div class="nn-card p-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-2">{{ note.subject }}</span>
+                        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">Semester {{ note.semester }}</span>
+                        <span class="badge bg-danger-subtle text-danger rounded-pill px-3 py-2"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</span>
+                    </div>
+                    <div class="text-muted small">
+                        <i class="bi bi-calendar3 me-1"></i>{{ note.created_at.strftime('%b %d, %Y') }}
+                    </div>
+                </div>
+
+                <h1 class="h2 fw-bold mb-3">{{ note.title }}</h1>
+                <p class="text-secondary mb-4" style="white-space: pre-line;">{{ note.description }}</p>
+
+                <!-- Primary Action Buttons -->
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-primary px-4 py-2 fw-semibold">
+                        <i class="bi bi-download me-2"></i>Download PDF ({{ note.file_size | filesize }})
+                    </a>
+
+                    {% if current_user %}
+                    <button type="button"
+                            class="btn px-4 py-2 js-fav-btn {% if note.is_favorited %}btn-danger is-favorited{% else %}btn-outline-danger{% endif %}"
+                            data-note-id="{{ note.id }}"
+                            data-variant="button"
+                            data-url="{{ url_for('notes.toggle_favorite', note_id=note.id) }}">
+                        <i class="bi {% if note.is_favorited %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+                        <span class="js-fav-label">{% if note.is_favorited %}Saved{% else %}Save{% endif %}</span>
+                        (<span class="js-fav-count-{{ note.id }}">{{ note.favorite_count }}</span>)
+                    </button>
+                    {% else %}
+                    <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-outline-danger px-4 py-2">
+                        <i class="bi bi-heart me-1"></i>Save ({{ note.favorite_count }})
+                    </a>
+                    {% endif %}
+
+                    <a href="{{ url_for('notes.preview_note', note_id=note.id) }}" target="_blank" rel="noopener" class="btn btn-outline-secondary px-3 py-2">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Open Fullscreen
+                    </a>
+
+                    {% if current_user and (current_user.id == note.user_id or current_user.role == 'admin') %}
+                    <a href="{{ url_for('notes.edit_note', note_id=note.id) }}" class="btn btn-outline-primary px-3 py-2">
+                        <i class="bi bi-pencil-square me-1"></i>Edit
+                    </a>
+                    <form action="{{ url_for('notes.delete_note', note_id=note.id) }}" method="POST" class="d-inline" data-confirm="Delete '{{ note.title }}' permanently?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger px-3 py-2" title="Delete Note">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Inline PDF Previewer -->
+            <div class="nn-card overflow-hidden">
+                <div class="d-flex justify-content-between align-items-center px-4 py-3 border-bottom bg-light">
+                    <div class="fw-semibold small text-dark d-flex align-items-center gap-2 text-truncate">
+                        <i class="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>
+                        <span class="text-truncate">{{ note.original_filename }}</span>
+                    </div>
+                    <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-sm btn-link text-decoration-none">
+                        <i class="bi bi-download me-1"></i>Download
+                    </a>
+                </div>
+                <div class="nn-pdf-viewer-wrap">
+                    <iframe src="{{ url_for('notes.preview_note', note_id=note.id) }}" title="PDF Preview of {{ note.title }}" class="nn-pdf-iframe">
+                        <p class="p-4 text-center">
+                            Your browser does not support inline PDF previews.
+                            <a href="{{ url_for('notes.download_note', note_id=note.id) }}">Click here to download the PDF.</a>
+                        </p>
+                    </iframe>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Column -->
+        <div class="col-lg-4 d-grid gap-4 align-content-start">
+            <!-- Author Card -->
+            <div class="nn-card p-4">
+                <h6 class="text-uppercase text-muted x-small fw-bold mb-3">Uploaded By</h6>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="nn-avatar-lg">{{ note.author_name | initials }}</div>
+                    <div>
+                        <div class="fw-bold text-dark">{{ note.author_name }}</div>
+                        <div class="small text-secondary">{{ note.author_department or 'Student' }}</div>
+                        <div class="x-small text-muted">Semester {{ note.author_semester or note.semester }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Details -->
+            <div class="nn-card p-4">
+                <h6 class="text-uppercase text-muted x-small fw-bold mb-3">Document Details</h6>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">Downloads</span>
+                    <span class="fw-bold text-success">{{ note.download_count }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">Favorites</span>
+                    <span class="fw-bold text-danger js-fav-count-{{ note.id }}">{{ note.favorite_count }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">File Size</span>
+                    <span class="fw-semibold">{{ note.file_size | filesize }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">Format</span>
+                    <span class="fw-semibold">PDF Document</span>
+                </div>
+                <div class="d-flex justify-content-between pt-2 small">
+                    <span class="text-secondary">Last Updated</span>
+                    <span class="fw-semibold">{{ note.updated_at | timeago }}</span>
+                </div>
+            </div>
+
+            <!-- Related Notes -->
+            {% if related_notes %}
+            <div class="nn-card p-4">
+                <h6 class="text-uppercase text-muted x-small fw-bold mb-3">More in {{ note.subject }}</h6>
+                <div class="d-grid gap-3">
+                    {% for rel in related_notes %}
+                    <a href="{{ url_for('main.note_detail', note_id=rel.id) }}" class="nn-related-item text-decoration-none">
+                        <div class="fw-semibold text-dark small mb-1 nn-line-clamp-2">{{ rel.title }}</div>
+                        <div class="x-small text-muted d-flex justify-content-between">
+                            <span>Sem {{ rel.semester }} &bull; {{ rel.author_name }}</span>
+                            <span><i class="bi bi-download me-1"></i>{{ rel.download_count }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Report Button -->
+            {% if current_user and current_user.id != note.user_id and note.is_approved %}
+            <div class="nn-card p-3">
+                {% if already_reported %}
+                <div class="small text-muted text-center">
+                    <i class="bi bi-flag-fill text-warning me-1"></i> You have flagged this note for review.
+                </div>
+                {% else %}
+                <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none w-100" data-bs-toggle="modal" data-bs-target="#reportNoteModal">
+                    <i class="bi bi-flag me-1"></i>Report Inappropriate Content
+                </button>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Report Modal -->
+{% if current_user and current_user.id != note.user_id and note.is_approved and not already_reported %}
+<div class="modal fade" id="reportNoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="{{ url_for('notes.report_note', note_id=note.id) }}" method="POST" class="modal-content border-0 shadow-lg rounded-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-flag-fill text-danger me-2"></i>Report Note</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-secondary">Help keep NoteNest helpful and safe. Why should an administrator review this document?</p>
+                <textarea name="reason" class="form-control" rows="3" minlength="5" maxlength="400" placeholder="e.g., Wrong subject, corrupted file, spam, or inappropriate content..." required></textarea>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger px-4">Submit Report</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

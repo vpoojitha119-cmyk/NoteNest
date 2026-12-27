@@ -1,0 +1,170 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Moderate Notes – Admin – NoteNest{% endblock %}
+
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Content Moderation</h1>
+        <p class="text-secondary mb-0">Approve, hide, or permanently remove inappropriate PDF submissions and resolve reports.</p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Admin Overview
+    </a>
+</div>
+
+<!-- Filter Bar -->
+<div class="nn-card p-3 mb-4">
+    <form action="{{ url_for('admin.notes') }}" method="GET" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search notes by title, subject, or author...">
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">All Notes</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Published Only</option>
+                <option value="hidden" {% if status_filter == 'hidden' %}selected{% endif %}>Hidden Only</option>
+                <option value="reported" {% if status_filter == 'reported' %}selected{% endif %}>Flagged / Reported</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+            <a href="{{ url_for('admin.notes') }}" class="btn btn-light">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Notes Table -->
+<div class="nn-card mb-4">
+    <div class="p-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">All Uploaded Notes ({{ notes | length }})</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table nn-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Document</th>
+                    <th>Author</th>
+                    <th>Subject / Sem</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Downloads</th>
+                    <th class="text-center">Reports</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for n in notes %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('main.note_detail', note_id=n.id) }}" class="fw-semibold text-dark text-decoration-none">{{ n.title }}</a>
+                        <div class="x-small text-muted">{{ n.original_filename }} &bull; {{ n.file_size | filesize }}</div>
+                    </td>
+                    <td class="small">
+                        {{ n.author_name }}
+                        <div class="x-small text-muted">{{ n.author_email }}</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill">{{ n.subject }}</span>
+                        <div class="x-small text-muted mt-1">Sem {{ n.semester }}</div>
+                    </td>
+                    <td class="text-center">
+                        {% if n.is_approved %}
+                        <span class="badge bg-success-subtle text-success rounded-pill px-2">Published</span>
+                        {% else %}
+                        <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill px-2">Hidden</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center fw-semibold">{{ n.download_count }}</td>
+                    <td class="text-center">
+                        {% if n.pending_reports_count > 0 %}
+                        <span class="badge bg-danger rounded-pill">{{ n.pending_reports_count }}</span>
+                        {% else %}
+                        <span class="text-muted small">0</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('main.note_detail', note_id=n.id) }}" class="btn btn-sm btn-light" title="Inspect"><i class="bi bi-eye"></i></a>
+                        <form action="{{ url_for('admin.toggle_note_approval', note_id=n.id) }}" method="POST" class="d-inline ms-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {% if n.is_approved %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if n.is_approved %}Hide from public{% else %}Restore / Publish{% endif %}">
+                                <i class="bi {% if n.is_approved %}bi-eye-slash{% else %}bi-check-circle{% endif %}"></i>
+                            </button>
+                        </form>
+                        <form action="{{ url_for('admin.remove_note', note_id=n.id) }}" method="POST" class="d-inline ms-1" data-confirm="Permanently delete '{{ n.title }}' and its PDF file?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete permanently">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">No notes matched your filter criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Reports History -->
+<div class="nn-card">
+    <div class="p-4 pb-3 border-bottom">
+        <h5 class="fw-bold mb-0"><i class="bi bi-flag-fill text-danger me-2"></i>Recent Content Reports</h5>
+    </div>
+    {% if reports %}
+    <div class="table-responsive">
+        <table class="table nn-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Note</th>
+                    <th>Reason</th>
+                    <th>Reporter</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reports %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('main.note_detail', note_id=r.note_id) }}" class="fw-semibold text-dark text-decoration-none">{{ r.note_title }}</a>
+                        <div class="x-small text-muted">{{ r.note_subject }}</div>
+                    </td>
+                    <td class="small text-secondary">{{ r.reason }}</td>
+                    <td class="small">{{ r.reporter_name }}<div class="x-small text-muted">{{ r.created_at | timeago }}</div></td>
+                    <td class="text-center">
+                        {% if r.status == 'pending' %}
+                        <span class="badge bg-danger-subtle text-danger rounded-pill">Pending</span>
+                        {% elif r.status == 'resolved' %}
+                        <span class="badge bg-success-subtle text-success rounded-pill">Resolved</span>
+                        {% else %}
+                        <span class="badge bg-light text-muted border rounded-pill">Dismissed</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        {% if r.status == 'pending' %}
+                        <form action="{{ url_for('admin.resolve_report', report_id=r.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="dismissed">
+                            <button type="submit" class="btn btn-sm btn-light">Dismiss</button>
+                        </form>
+                        <form action="{{ url_for('admin.resolve_report', report_id=r.id) }}" method="POST" class="d-inline ms-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="resolved">
+                            <button type="submit" class="btn btn-sm btn-warning">Resolve &amp; Hide</button>
+                        </form>
+                        {% else %}
+                        <span class="x-small text-muted">Closed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-muted small">No reports have been submitted yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Admin Dashboard – NoteNest{% endblock %}
+
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 mb-2">
+            <i class="bi bi-shield-fill-check me-1"></i>Administrator Console
+        </span>
+        <h1 class="h3 fw-bold mb-1">Platform Moderation Overview</h1>
+        <p class="text-secondary mb-0">Monitor platform growth, manage student accounts, and moderate reported content.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary"><i class="bi bi-people me-1"></i>Manage Users</a>
+        <a href="{{ url_for('admin.notes') }}" class="btn btn-primary"><i class="bi bi-file-earmark-check me-1"></i>Moderate Notes</a>
+    </div>
+</div>
+
+<!-- Admin Stat Cards -->
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div>
+                <span class="x-small text-muted">{{ stats.suspended_users or 0 }} suspended</span>
+            </div>
+            <div class="nn-stat-value">{{ stats.total_users or 0 }}</div>
+            <div class="text-secondary small">Registered Users</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-info-subtle text-info-emphasis"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+                <span class="x-small text-muted">{{ stats.hidden_notes or 0 }} hidden</span>
+            </div>
+            <div class="nn-stat-value">{{ stats.total_notes or 0 }}</div>
+            <div class="text-secondary small">Total Uploaded Notes</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon bg-success-subtle text-success"><i class="bi bi-download"></i></div>
+                <span class="badge bg-success-subtle text-success rounded-pill x-small">All-Time</span>
+            </div>
+            <div class="nn-stat-value">{{ stats.total_downloads or 0 }}</div>
+            <div class="text-secondary small">Platform Downloads</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="nn-stat-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="nn-stat-icon {% if stats.pending_reports %}bg-danger-subtle text-danger{% else %}bg-warning-subtle text-warning-emphasis{% endif %}">
+                    <i class="bi bi-flag-fill"></i>
+                </div>
+                <a href="{{ url_for('admin.notes', status='reported') }}" class="x-small text-danger text-decoration-none fw-medium">Review &rarr;</a>
+            </div>
+            <div class="nn-stat-value">{{ stats.pending_reports or 0 }}</div>
+            <div class="text-secondary small">Pending Reports</div>
+        </div>
+    </div>
+</div>
+
+<!-- Pending Reports Queue -->
+<div class="nn-card mb-4">
+    <div class="d-flex justify-content-between align-items-center p-4 pb-3 border-bottom">
+        <h5 class="fw-bold mb-0"><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i>Pending Content Reports</h5>
+        <a href="{{ url_for('admin.notes', status='reported') }}" class="small text-primary text-decoration-none fw-medium">Open Moderation Queue</a>
+    </div>
+    {% if pending_reports %}
+    <div class="table-responsive">
+        <table class="table nn-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Reported Note</th>
+                    <th>Reason</th>
+                    <th>Reported By</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in pending_reports %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('main.note_detail', note_id=r.note_id) }}" class="fw-semibold text-dark text-decoration-none">{{ r.note_title }}</a>
+                        <div class="x-small text-muted">{{ r.note_subject }} &bull; by {{ r.author_name }}</div>
+                    </td>
+                    <td class="small text-secondary" style="max-width: 280px;">{{ r.reason }}</td>
+                    <td class="small">
+                        {{ r.reporter_name }}
+                        <div class="x-small text-muted">{{ r.created_at | timeago }}</div>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <form action="{{ url_for('admin.resolve_report', report_id=r.id) }}" method="POST" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="dismissed">
+                            <button type="submit" class="btn btn-sm btn-light">Dismiss</button>
+                        </form>
+                        <form action="{{ url_for('admin.resolve_report', report_id=r.id) }}" method="POST" class="d-inline ms-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="resolved">
+                            <button type="submit" class="btn btn-sm btn-warning">Hide Note</button>
+                        </form>
+                        <form action="{{ url_for('admin.remove_note', note_id=r.note_id) }}" method="POST" class="d-inline ms-1" data-confirm="Permanently delete reported note '{{ r.note_title }}'?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-muted small">
+        <i class="bi bi-check-circle-fill text-success fs-4 d-block mb-1"></i>
+        All clear! There are no pending content reports right now.
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4">
+    <!-- Recent Users -->
+    <div class="col-lg-6">
+        <div class="nn-card h-100">
+            <div class="d-flex justify-content-between align-items-center p-4 pb-3 border-bottom">
+                <h5 class="fw-bold mb-0">Recent Users</h5>
+                <a href="{{ url_for('admin.users') }}" class="small text-primary text-decoration-none">View all</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for u in recent_users %}
+                <div class="list-group-item px-4 py-3 d-flex justify-content-between align-items-center gap-2 border-light">
+                    <div class="d-flex align-items-center gap-3 overflow-hidden">
+                        <div class="nn-avatar-sm">{{ u.full_name | initials }}</div>
+                        <div class="overflow-hidden">
+                            <div class="fw-semibold small text-dark text-truncate">{{ u.full_name }}</div>
+                            <div class="x-small text-muted text-truncate">{{ u.email }} &bull; {{ u.notes_count }} notes</div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-1 flex-shrink-0">
+                        <span class="badge {% if u.role == 'admin' %}bg-primary-subtle text-primary{% else %}bg-light text-dark border{% endif %} rounded-pill">{{ u.role }}</span>
+                        <span class="badge {% if u.is_active %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill">
+                            {% if u.is_active %}Active{% else %}Suspended{% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject Breakdown -->
+    <div class="col-lg-6">
+        <div class="nn-card h-100 p-4">
+            <h5 class="fw-bold mb-3">Content by Subject</h5>
+            {% if subject_stats %}
+            <div class="d-grid gap-3">
+                {% set max_cnt = subject_stats[0].note_count if subject_stats else 1 %}
+                {% for s in subject_stats %}
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-medium text-dark">{{ s.subject }}</span>
+                        <span class="text-muted">{{ s.note_count }} notes &bull; {{ s.downloads }} dl</span>
+                    </div>
+                    <div class="progress" style="height: 8px; border-radius: 99px; background: #EEF2FF;">
+                        <div class="progress-bar nn-progress-bar" style="width: {{ ((s.note_count / max_cnt) * 100) | round }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">No content metrics available yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

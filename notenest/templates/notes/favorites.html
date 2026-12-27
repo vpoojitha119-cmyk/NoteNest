@@ -1,0 +1,67 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Favorites – NoteNest{% endblock %}
+
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Saved Favorites</h1>
+        <p class="text-secondary mb-0">Quick access to bookmarked study guides and revision PDFs.</p>
+    </div>
+    <a href="{{ url_for('main.browse') }}" class="btn btn-outline-primary">
+        <i class="bi bi-compass me-1"></i> Discover More
+    </a>
+</div>
+
+{% if notes %}
+<div class="row g-4" id="favoritesGrid">
+    {% for note in notes %}
+    <div class="col-md-6 col-xl-4 js-fav-card-wrap">
+        <article class="nn-note-card h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-1">
+                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1">{{ note.subject }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1">Sem {{ note.semester }}</span>
+                </div>
+                <button type="button"
+                        class="btn-fav is-favorited js-fav-btn"
+                        data-note-id="{{ note.id }}"
+                        data-remove-card="true"
+                        data-url="{{ url_for('notes.toggle_favorite', note_id=note.id) }}"
+                        title="Remove from Favorites">
+                    <i class="bi bi-heart-fill"></i>
+                </button>
+            </div>
+
+            <h5 class="fw-bold mb-2 nn-line-clamp-2">
+                <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="text-dark text-decoration-none">{{ note.title }}</a>
+            </h5>
+            <p class="text-secondary small flex-grow-1 nn-line-clamp-3 mb-3">{{ note.description }}</p>
+
+            <div class="d-flex justify-content-between align-items-center x-small text-muted pb-3 mb-3 border-bottom">
+                <span><i class="bi bi-person-circle me-1"></i>{{ note.author_name }}</span>
+                <span>Saved {{ note.favorited_at | timeago }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+                <div class="small text-secondary d-flex gap-3">
+                    <span><i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ note.file_size | filesize }}</span>
+                    <span><i class="bi bi-download text-success me-1"></i>{{ note.download_count }}</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="btn btn-sm btn-outline-secondary">Open</a>
+                    <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i></a>
+                </div>
+            </div>
+        </article>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="nn-card p-5 text-center">
+    <i class="bi bi-heart fs-1 text-muted d-block mb-3"></i>
+    <h4 class="fw-bold mb-2">Your favorites list is empty</h4>
+    <p class="text-secondary mb-4">Click the heart icon on any study note to save it here for quick revision later.</p>
+    <a href="{{ url_for('main.browse') }}" class="btn btn-primary px-4">Browse Study Notes</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Edit Note – NoteNest{% endblock %}
+
+{% block page_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Edit Note Details</h1>
+        <p class="text-secondary mb-0">Update metadata or replace the attached PDF document.</p>
+    </div>
+    <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i> Back to Note
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="nn-card p-4 p-lg-5">
+            <form method="POST" action="{{ url_for('notes.edit_note', note_id=note.id) }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label for="title" class="form-label fw-semibold small">Note Title</label>
+                    <input type="text" class="form-control" id="title" name="title" value="{{ note.title }}" required minlength="3" maxlength="180">
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label for="subjectSelect" class="form-label fw-semibold small">Subject</label>
+                        <select class="form-select" id="subjectSelect" name="subject" required>
+                            {% for subj in subjects %}
+                            <option value="{{ subj }}" {% if note.subject == subj %}selected{% endif %}>{{ subj }}</option>
+                            {% endfor %}
+                            <option value="__custom__">+ Add Custom Subject</option>
+                        </select>
+                        <div class="mt-2 d-none" id="customSubjectWrap">
+                            <input type="text" class="form-control" name="custom_subject" id="customSubjectInput" placeholder="Enter new subject name" maxlength="100">
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="semester" class="form-label fw-semibold small">Semester</label>
+                        <select class="form-select" id="semester" name="semester" required>
+                            {% for sem in semesters_list %}
+                            <option value="{{ sem }}" {% if note.semester == sem %}selected{% endif %}>Semester {{ sem }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="description" class="form-label fw-semibold small">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="4" required minlength="10" maxlength="2000">{{ note.description }}</textarea>
+                </div>
+
+                <div class="mb-4 p-3 bg-light rounded-3 border">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <i class="bi bi-file-earmark-pdf-fill text-danger fs-3"></i>
+                        <div>
+                            <div class="fw-semibold small">Current File: {{ note.original_filename }}</div>
+                            <div class="x-small text-muted">{{ note.file_size | filesize }} &bull; {{ note.download_count }} downloads</div>
+                        </div>
+                    </div>
+                    <label for="pdf_file" class="form-label small fw-medium mt-2 mb-1">Replace PDF (optional)</label>
+                    <input type="file" class="form-control form-control-sm" id="pdf_file" name="pdf_file" accept=".pdf,application/pdf">
+                    <div class="form-text x-small">Leave empty to keep the current PDF file. Max {{ max_upload_mb }} MB.</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i> Save Changes
+                    </button>
+                    <a href="{{ url_for('notes.my_uploads') }}" class="btn btn-light px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

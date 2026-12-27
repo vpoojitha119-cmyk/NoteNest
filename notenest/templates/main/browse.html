@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Browse Notes – NoteNest{% endblock %}
+
+{% block content %}
+<section class="nn-page-header py-4 border-bottom bg-white">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h1 class="h3 fw-bold mb-1">Browse Study Notes</h1>
+                <p class="text-secondary small mb-0">
+                    Showing <strong>{{ total_notes }}</strong> verified PDF {% if total_notes == 1 %}note{% else %}notes{% endif %}
+                    {% if q %} matching "<strong>{{ q }}</strong>"{% endif %}
+                    {% if selected_subject %} in <strong>{{ selected_subject }}</strong>{% endif %}
+                    {% if selected_semester %} &bull; <strong>Semester {{ selected_semester }}</strong>{% endif %}
+                </p>
+            </div>
+            {% if current_user %}
+            <a href="{{ url_for('notes.upload') }}" class="btn btn-primary px-4">
+                <i class="bi bi-cloud-arrow-up me-1"></i> Upload PDF
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <form action="{{ url_for('main.browse') }}" method="GET" class="nn-filter-bar mt-4">
+            <div class="row g-2 align-items-end">
+                <div class="col-lg-4">
+                    <label for="q" class="form-label x-small fw-semibold text-uppercase text-muted mb-1">Keyword</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                        <input type="search" id="q" name="q" class="form-control border-start-0" value="{{ q }}" placeholder="Title, topic, or student name...">
+                    </div>
+                </div>
+                <div class="col-md-4 col-lg-3">
+                    <label for="subject" class="form-label x-small fw-semibold text-uppercase text-muted mb-1">Subject</label>
+                    <select id="subject" name="subject" class="form-select">
+                        <option value="">All Subjects</option>
+                        {% for subj in subjects %}
+                        <option value="{{ subj }}" {% if selected_subject == subj %}selected{% endif %}>{{ subj }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="semester" class="form-label x-small fw-semibold text-uppercase text-muted mb-1">Semester</label>
+                    <select id="semester" name="semester" class="form-select">
+                        <option value="">All Semesters</option>
+                        {% for sem in semesters_list %}
+                        <option value="{{ sem }}" {% if selected_semester == sem %}selected{% endif %}>Semester {{ sem }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label for="sort" class="form-label x-small fw-semibold text-uppercase text-muted mb-1">Sort By</label>
+                    <select id="sort" name="sort" class="form-select">
+                        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+                        <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Most Downloaded</option>
+                        <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+                        <option value="title" {% if sort == 'title' %}selected{% endif %}>Title (A–Z)</option>
+                    </select>
+                </div>
+                <div class="col-lg-1 d-grid">
+                    <button type="submit" class="btn btn-primary" title="Apply filters">
+                        <i class="bi bi-funnel-fill"></i>
+                    </button>
+                </div>
+            </div>
+
+            {% if q or selected_subject or selected_semester or sort != 'newest' %}
+            <div class="mt-2 pt-2 d-flex align-items-center flex-wrap gap-2">
+                <span class="x-small text-muted">Active filters:</span>
+                {% if q %}<span class="badge bg-light text-dark border rounded-pill">Search: {{ q }}</span>{% endif %}
+                {% if selected_subject %}<span class="badge bg-primary-subtle text-primary rounded-pill">{{ selected_subject }}</span>{% endif %}
+                {% if selected_semester %}<span class="badge bg-info-subtle text-info-emphasis rounded-pill">Sem {{ selected_semester }}</span>{% endif %}
+                <a href="{{ url_for('main.browse') }}" class="x-small text-danger text-decoration-none ms-1">
+                    <i class="bi bi-x-circle me-1"></i>Clear all
+                </a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</section>
+
+<section class="container py-5">
+    {% if notes %}
+    <div class="row g-4">
+        {% for note in notes %}
+        <div class="col-md-6 col-lg-4">
+            <article class="nn-note-card h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div class="d-flex flex-wrap gap-1">
+                        <a href="{{ url_for('main.browse', subject=note.subject) }}" class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 text-decoration-none">{{ note.subject }}</a>
+                        <a href="{{ url_for('main.browse', semester=note.semester) }}" class="badge bg-light text-dark border rounded-pill px-2 py-1 text-decoration-none">Sem {{ note.semester }}</a>
+                    </div>
+                    {% if current_user %}
+                    <button type="button"
+                            class="btn-fav js-fav-btn {% if note.is_favorited %}is-favorited{% endif %}"
+                            data-note-id="{{ note.id }}"
+                            data-url="{{ url_for('notes.toggle_favorite', note_id=note.id) }}"
+                            title="{% if note.is_favorited %}Remove from Favorites{% else %}Save to Favorites{% endif %}">
+                        <i class="bi {% if note.is_favorited %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+                    </button>
+                    {% else %}
+                    <a href="{{ url_for('auth.login', next=request.full_path) }}" class="btn-fav" title="Log in to save favorites">
+                        <i class="bi bi-heart"></i>
+                    </a>
+                    {% endif %}
+                </div>
+
+                <h5 class="fw-bold mb-2 nn-line-clamp-2">
+                    <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="text-dark text-decoration-none">{{ note.title }}</a>
+                </h5>
+                <p class="text-secondary small flex-grow-1 nn-line-clamp-3 mb-3">{{ note.description }}</p>
+
+                <div class="d-flex justify-content-between align-items-center text-muted x-small pb-3 mb-3 border-bottom">
+                    <span class="text-truncate me-2"><i class="bi bi-person-circle me-1"></i>{{ note.author_name }}</span>
+                    <span class="text-nowrap"><i class="bi bi-clock me-1"></i>{{ note.created_at | timeago }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <div class="small text-secondary d-flex gap-3">
+                        <span title="File size"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>{{ note.file_size | filesize }}</span>
+                        <span title="Downloads"><i class="bi bi-download text-success me-1"></i>{{ note.download_count }}</span>
+                        <span title="Favorites"><i class="bi bi-heart-fill text-danger me-1"></i><span class="js-fav-count-{{ note.id }}">{{ note.favorite_count }}</span></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('main.note_detail', note_id=note.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                        <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-sm btn-primary" title="Download PDF">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <nav aria-label="Notes pagination" class="mt-5">
+        <ul class="pagination justify-content-center gap-1">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link rounded-3" href="{{ url_for('main.browse', q=q, subject=selected_subject, semester=selected_semester or '', sort=sort, page=page-1) }}">
+                    <i class="bi bi-chevron-left"></i> Prev
+                </a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+            {% if p == page or (p >= page - 2 and p <= page + 2) or p == 1 or p == total_pages %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link rounded-3" href="{{ url_for('main.browse', q=q, subject=selected_subject, semester=selected_semester or '', sort=sort, page=p) }}">{{ p }}</a>
+            </li>
+            {% elif p == page - 3 or p == page + 3 %}
+            <li class="page-item disabled"><span class="page-link border-0 bg-transparent">&hellip;</span></li>
+            {% endif %}
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                <a class="page-link rounded-3" href="{{ url_for('main.browse', q=q, subject=selected_subject, semester=selected_semester or '', sort=sort, page=page+1) }}">
+                    Next <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="nn-empty-state text-center py-5">
+        <i class="bi bi-search fs-1 text-muted d-block mb-3"></i>
+        <h4 class="fw-bold mb-2">No matching notes found</h4>
+        <p class="text-secondary mb-4">Try clearing some filters or searching with different keywords.</p>
+        <div class="d-flex justify-content-center gap-2">
+            <a href="{{ url_for('main.browse') }}" class="btn btn-outline-primary">Reset Filters</a>
+            {% if current_user %}
+            <a href="{{ url_for('notes.upload') }}" class="btn btn-primary">Upload This Note</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

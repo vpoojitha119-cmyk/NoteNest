@@ -27,7 +27,10 @@ class Config:
     DB_USER = os.getenv("DB_USER", "root")
     DB_PASSWORD = os.getenv("DB_PASSWORD", "")
     DB_NAME = os.getenv("DB_NAME", "notenest_db")
-
+    DB_SSL_CA = os.getenv(
+    "DB_SSL_CA",
+    str(BASE_DIR / "isrgrootx1.pem")
+    )
     # Pagination
     NOTES_PER_PAGE = 9
     ADMIN_ITEMS_PER_PAGE = 15

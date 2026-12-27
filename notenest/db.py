@@ -17,6 +17,9 @@ def _connect(include_db: bool = True):
         "cursorclass": DictCursor,
         "autocommit": True,
         "connect_timeout": 10,
+        "ssl_ca": current_app.config["DB_SSL_CA"],
+        "ssl_verify_cert": True,
+        "ssl_verify_identity": True,
     }
     if include_db:
         kwargs["database"] = current_app.config["DB_NAME"]
@@ -109,16 +112,17 @@ def init_schema(app):
         port=app.config["DB_PORT"],
         user=app.config["DB_USER"],
         password=app.config["DB_PASSWORD"],
+        ssl_ca=app.config["DB_SSL_CA"],
+        ssl_verify_cert=True,
+        ssl_verify_identity=True,
         charset="utf8mb4",
         cursorclass=DictCursor,
         autocommit=True,
+        database=app.config["DB_NAME"],
     )
     try:
         with conn.cursor() as cursor:
             for stmt in statements:
-                # Respect custom DB_NAME from config if it differs from default
-                db_name = app.config["DB_NAME"]
-                stmt_exec = stmt.replace("notenest_db", db_name)
-                cursor.execute(stmt_exec)
+                cursor.execute(stmt)
     finally:
         conn.close()

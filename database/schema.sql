@@ -1,13 +1,4 @@
--- ============================================================
--- NoteNest – Student Notes Sharing Platform
--- MySQL 8.0+ Database Schema
--- ============================================================
 
-CREATE DATABASE IF NOT EXISTS notenest_db
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE notenest_db;
 
 -- ------------------------------------------------------------
 -- 1. Users Table (Students & Administrators)
